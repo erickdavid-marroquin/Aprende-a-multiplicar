@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Aprende a Multiplicar 🎮</title>
+<style>
+    body {
+        font-family: 'Arial', sans-serif;
+        text-align: center;
+        padding: 50px;
+        background: linear-gradient(to right, #fbc2eb, #a6c1ee);
+        overflow-x: hidden;
+        transition: background 0.5s;
+    }
+    h1 {
+        color: #2e8b57;
+        font-size: 36px;
+        transition: transform 0.5s;
+    }
+    #pregunta {
+        font-size: 28px;
+        margin: 20px 0;
+        transition: transform 0.3s;
+    }
+    input {
+        padding: 10px;
+        font-size: 18px;
+        width: 80px;
+        text-align: center;
+        border-radius: 5px;
+        border: 1px solid #2e8b57;
+    }
+    button {
+        padding: 10px 20px;
+        font-size: 16px;
+        margin: 10px;
+        cursor: pointer;
+        background-color: #2e8b57;
+        color: white;
+        border: none;
+        border-radius: 5px;
+        transition: background-color 0.3s, transform 0.2s;
+    }
+    button:hover {
+        background-color: #3cb371;
+        transform: scale(1.05);
+    }
+    #resultado {
+        margin-top: 20px;
+        font-size: 20px;
+        font-weight: bold;
+        transition: all 0.3s;
+    }
+    #puntaje, #nivel, #tiempo, #record {
+        font-size: 20px;
+        margin-top: 10px;
+    }
+    .confetti {
+        position: absolute;
+        width: 10px;
+        height: 10px;
+        animation: caer 1s linear forwards;
+        border-radius: 50%;
+    }
+    @keyframes caer {
+        0% {transform: translateY(0) rotate(0deg);}
+        100% {transform: translateY(600px) rotate(720deg); opacity: 0;}
+    }
+    #gameOver {
+        display: none;
+        font-size: 28px;
+        color: #d32f2f;
+        margin-top: 30px;
+    }
+</style>
+</head>
+<body>
+<h1 id="titulo">Aprende a Multiplicar 🎮</h1>
+<p id="nivel">Nivel: 1 (números 1-10)</p>
+<p id="pregunta"></p>
+<input type="number" id="respuesta" placeholder="Tu respuesta">
+<br>
+<button id="btnComprobar" onclick="verificar()">Comprobar</button>
+<button id="btnSiguiente" onclick="nuevaPregunta()">Siguiente</button>
+<p id="resultado"></p>
+<p id="puntaje">Puntaje: 0</p>
+<p id="tiempo">Tiempo: 15 s</p>
+<p id="record">Récord: 0</p>
+<p id="gameOver">¡Juego Terminado! 🎉</p>
+<button id="btnReiniciar" style="display:none;" onclick="reiniciarJuego()">Reiniciar Juego</button>
+
+<audio id="aciertoSound" src="https://www.soundjay.com/button/sounds/button-4.mp3"></audio>
+<audio id="errorSound" src="https://www.soundjay.com/button/sounds/button-10.mp3"></audio>
+
+<script>
+let num1, num2;
+let puntaje = 0;
+let nivel = 1;
+let tiempo = 15;
+let timer;
+let record = localStorage.getItem('record') || 0;
+document.getElementById('record').textContent = `Récord: ${record}`;
+
+function nuevaPregunta() {
+    if(document.getElementById('gameOver').style.display === 'block') return;
+
+    clearInterval(timer);
+    tiempo = 15;
+    document.getElementById('tiempo').textContent = `Tiempo: ${tiempo} s`;
+
+    let max = 10 * nivel;
+    num1 = Math.floor(Math.random() * max) + 1;
+    num2 = Math.floor(Math.random() * max) + 1;
+    document.getElementById('pregunta').textContent = `¿Cuánto es ${num1} × ${num2}?`;
+    document.getElementById('resultado').textContent = '';
+    document.getElementById('respuesta').value = '';
+    document.getElementById('nivel').textContent = `Nivel: ${nivel} (números 1-${max})`;
+
+    // Cronómetro
+    timer = setInterval(() => {
+        tiempo--;
+        document.getElementById('tiempo').textContent = `Tiempo: ${tiempo} s`;
+        if(tiempo <= 0){
+            clearInterval(timer);
+            document.getElementById('resultado').textContent = `Se acabó el tiempo! La respuesta era ${num1*num2}.`;
+            document.getElementById('resultado').style.color = 'red';
+            puntaje -= 5;
+            actualizarPuntaje();
+        }
+    }, 1000);
+}
+
+function verificar() {
+    clearInterval(timer);
+    if(document.getElementById('gameOver').style.display === 'block') return;
+
+    const respuestaUsuario = parseInt(document.getElementById('respuesta').value);
+    const correcta = num1 * num2;
+    const aciertoSound = document.getElementById('aciertoSound');
+    const errorSound = document.getElementById('errorSound');
+
+    if (respuestaUsuario === correcta) {
+        puntaje += 10;
+        document.getElementById('resultado').textContent = '¡Correcto! 🎉';
+        document.getElementById('resultado').style.color = 'green';
+        lanzarConfeti();
+        aciertoSound.play();
+        // Animación título y pregunta
+        document.getElementById('titulo').style.transform = 'scale(1.2)';
+        document.getElementById('pregunta').style.transform = 'scale(1.1)';
+        setTimeout(() => {
+            document.getElementById('titulo').style.transform = 'scale(1)';
+            document.getElementById('pregunta').style.transform = 'scale(1)';
+        }, 300);
+    } else {
+        puntaje -= 5;
+        document.getElementById('resultado').textContent = `Incorrecto. La respuesta era ${correcta}.`;
+        document.getElementById('resultado').style.color = 'red';
+        errorSound.play();
+    }
+    actualizarPuntaje();
+
+    if(puntaje > record){
+        record = puntaje;
+        localStorage.setItem('record', record);
+        document.getElementById('record').textContent = `Récord: ${record}`;
+    }
+
+    // Subir nivel cada 50 puntos
+    if(puntaje >= nivel * 50){
+        nivel++;
+        document.body.style.background = `hsl(${Math.random()*360}, 70%, 80%)`;
+        alert(`¡Felicidades! Has subido al Nivel ${nivel} 🎉`);
+    }
+
+    if(puntaje < 0 || nivel > 10){
+        terminarJuego();
+    }
+}
+
+function actualizarPuntaje(){
+    document.getElementById('puntaje').textContent = `Puntaje: ${puntaje}`;
+}
+
+function lanzarConfeti(){
+    for(let i=0; i<80; i++){
+        const confeti = document.createElement('div');
+        confeti.classList.add('confetti');
+        confeti.style.backgroundColor = `hsl(${Math.random()*360}, 100%, 50%)`;
+        confeti.style.left = `${Math.random()*window.innerWidth}px`;
+        confeti.style.top = `0px`;
+        confeti.style.width = `${Math.random()*12 + 5}px`;
+        confeti.style.height = confeti.style.width;
+        document.body.appendChild(confeti);
+        setTimeout(() => confeti.remove(), 1200);
+    }
+}
+
+function terminarJuego(){
+    clearInterval(timer);
+    document.getElementById('gameOver').style.display = 'block';
+    document.getElementById('pregunta').style.display = 'none';
+    document.getElementById('respuesta').style.display = 'none';
+    document.getElementById('btnComprobar').style.display = 'none';
+    document.getElementById('btnSiguiente').style.display = 'none';
+    document.getElementById('resultado').textContent = '';
+    document.getElementById('btnReiniciar').style.display = 'inline-block';
+}
+
+function reiniciarJuego(){
+    puntaje = 0;
+    nivel = 1;
+    document.getElementById('gameOver').style.display = 'none';
+    document.getElementById('pregunta').style.display = 'block';
+    document.getElementById('respuesta').style.display = 'inline-block';
+    document.getElementById('btnComprobar').style.display = 'inline-block';
+    document.getElementById('btnSiguiente').style.display = 'inline-block';
+    document.getElementById('btnReiniciar').style.display = 'none';
+    document.body.style.background = 'linear-gradient(to right, #fbc2eb, #a6c1ee)';
+    nuevaPregunta();
+}
+
+// Inicia juego
+nuevaPregunta();
+</script>
+</body>
+</html>
